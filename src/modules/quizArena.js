@@ -177,6 +177,11 @@ export function registerQuizArenaHandlers(bot, env, executionCtx) {
   bot.hears("کوییز سریع", async (ctx) => {
     if (!isAdmin(ctx, env)) return;
 
+    // Clear abandoned non-sending admin input flows so they cannot consume quiz setup messages.
+    await env.DB.prepare(
+      "DELETE FROM user_states WHERE telegram_id = ? AND state != 'admin_broadcast_sending'"
+    ).bind(ctx.from.id).run();
+
     await env.DB.prepare(
       "INSERT INTO quiz_arena_drafts (admin_id, step, created_at_ms) VALUES (?, 'target', ?) ON CONFLICT(admin_id) DO UPDATE SET step = 'target', target_user_id = NULL, question = NULL, duration_seconds = NULL, created_at_ms = excluded.created_at_ms"
     ).bind(ctx.from.id, Date.now()).run();
