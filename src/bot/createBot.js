@@ -26,6 +26,9 @@ export function createBot(env, executionCtx) {
     await next();
   });
 
+  // Capture quiz answers before the support relay can consume the same message.
+  registerQuizArenaHandlers(bot, env, executionCtx);
+
   // Intercept mapped administrator replies before the legacy support relay.
   registerSupportDeliveryHandlers(bot, env);
   registerSupportHandlers(bot, env);
@@ -33,7 +36,6 @@ export function createBot(env, executionCtx) {
   registerStartHandler(bot, env);
   registerMainMenuHandlers(bot);
   registerAdminMenuHandlers(bot, env);
-  registerQuizArenaHandlers(bot, env, executionCtx);
   registerSocialHandlers(bot);
   registerSkillsHandlers(bot);
   registerBroadcastHandlers(bot, env); // keep before fallback so its stateful flow can intercept messages
