@@ -111,6 +111,7 @@ async function finishAndReport(api, env, sessionId, session) {
 async function runCountdown(api, env, sessionId, session, startMono) {
   const clockStart = startMono;
   try {
+    const questionSendStartedAt = performance.now();
     const questionMessage = await api.sendMessage(
       Number(session.target_user_id),
       "❓ سؤال مسابقه:\n\n" + session.question
@@ -120,7 +121,7 @@ async function runCountdown(api, env, sessionId, session, startMono) {
       "UPDATE quiz_arena_sessions SET question_message_id = ? WHERE id = ?"
     ).bind(questionMessage.message_id, sessionId).run();
 
-    let lastSendStartedAt = performance.now();
+    let lastSendStartedAt = questionSendStartedAt;
     for (let second = 1; second <= Number(session.duration_seconds); second++) {
       await sleepUntil(second * 1000, clockStart);
       const now = performance.now();
@@ -128,7 +129,7 @@ async function runCountdown(api, env, sessionId, session, startMono) {
       const lateBy = elapsed - second * 1000;
 
       // Never burst missed ticks after a slow Telegram response; keep the absolute deadline.
-      if (lateBy > 350 || now - lastSendStartedAt < 950) {
+      if (lateBy > 350 || now - lastSendStartedAt < 900) {
         console.warn("Quiz countdown tick skipped to preserve timing:", second, { lateBy });
         continue;
       }
@@ -350,7 +351,7 @@ export function registerQuizArenaHandlers(bot, env, executionCtx) {
     if (!isAdmin(ctx, env) && ctx.from) {
       const now = Date.now();
       const session = await env.DB.prepare(
-        "SELECT id, deadline_at_ms, started_at_ms FROM quiz_arena_sessions WHERE target_user_id = ? AND status = 'running' ORDER BY started_at_ms DESC LIMIT 1"
+        "SELECT id, deadline_at_ms, started_at_ms FROM quiz_arena_sessions WHERE target_user_id = ? AND status = 'running' AND question_message_id IS NOT NULL ORDER BY started_at_ms DESC LIMIT 1"
       ).bind(ctx.from.id).first();
 
       if (session) {
