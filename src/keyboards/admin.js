@@ -3,6 +3,7 @@ import { Keyboard } from "grammy";
 export function adminMainKeyboard() {
   return Keyboard.from([
     [{ text: "حسابداری", style: "primary" }, { text: "پیام‌رسانی", style: "primary" }],
+    [{ text: "کوییز سریع", style: "success" }],
   ]).resized().persistent();
 }
 
